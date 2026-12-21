@@ -1,0 +1,302 @@
+{
+  "info": {
+    "name": "Blog with Embedded Comments and Likes (Set 6)",
+    "_postman_id": "6f8a2b3e-9c41-4d72-b1a0-8e5c7d9f0106",
+    "description": "FSD Practical (Set 6) REST API collection using Node.js, Express.js, MongoDB Atlas, and Mongoose.\n\nRun requests in order (1 -> 6). Requests 1 and 3 automatically save `postId` and `commentId` collection variables for the remaining requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "postId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "commentId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create Post",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const jsonData = pm.response.json();",
+              "if (jsonData && jsonData._id) {",
+              "    pm.collectionVariables.set('postId', jsonData._id);",
+              "    console.log('Saved postId:', jsonData._id);",
+              "}",
+              "",
+              "pm.test('Post starts with likes = 0 and empty embedded comments array', function () {",
+              "    pm.expect(jsonData.likes).to.eql(0);",
+              "    pm.expect(jsonData.comments).to.be.an('array').that.is.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Getting Started with MongoDB Atlas\",\n  \"content\": \"MongoDB Atlas is a cloud database that stores comments directly embedded inside each blog post document.\",\n  \"author\": \"Aarav Sharma\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/posts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "posts"
+          ]
+        },
+        "description": "Creates a new blog post. Likes defaults to 0 and comments defaults to []. Automatically stores the returned `_id` in the `postId` collection variable."
+      },
+      "response": []
+    },
+    {
+      "name": "2. List All Posts (Sorted by Likes Desc)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const posts = pm.response.json();",
+              "pm.test('Response is an array sorted by likes descending', function () {",
+              "    pm.expect(posts).to.be.an('array');",
+              "    for (let i = 1; i < posts.length; i++) {",
+              "        pm.expect(posts[i - 1].likes).to.be.at.least(posts[i].likes);",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/posts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "posts"
+          ]
+        },
+        "description": "Lists all blog posts sorted by `likes` in descending order. Inspect the `comments` field on each post to verify comments are embedded directly inside the Post document."
+      },
+      "response": []
+    },
+    {
+      "name": "3. Add Comment to Post",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const jsonData = pm.response.json();",
+              "if (jsonData && jsonData.comment && jsonData.comment._id) {",
+              "    pm.collectionVariables.set('commentId', jsonData.comment._id);",
+              "    console.log('Saved commentId:', jsonData.comment._id);",
+              "}",
+              "",
+              "pm.test('Comment is embedded inside post.comments', function () {",
+              "    pm.expect(jsonData.post.comments).to.be.an('array').that.is.not.empty;",
+              "    pm.expect(jsonData.comment).to.have.property('date');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"user\": \"Priya Nair\",\n  \"text\": \"Great explanation! Embedded comments make fetching a post very fast.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/posts/{{postId}}/comments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "posts",
+            "{{postId}}",
+            "comments"
+          ]
+        },
+        "description": "Adds an embedded comment `{ user, text, date }` to the post identified by `{{postId}}`. Automatically saves the new comment's `_id` into `commentId`."
+      },
+      "response": []
+    },
+    {
+      "name": "4. Like Post (+1)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const jsonData = pm.response.json();",
+              "pm.test('Likes is at least 1', function () {",
+              "    pm.expect(jsonData.likes).to.be.at.least(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/posts/{{postId}}/like",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "posts",
+            "{{postId}}",
+            "like"
+          ]
+        },
+        "description": "Atomically increments the `likes` field of the post identified by `{{postId}}` by 1 using MongoDB `$inc`."
+      },
+      "response": []
+    },
+    {
+      "name": "5. Search Posts (Case-Insensitive)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response is an array', function () {",
+              "    pm.expect(pm.response.json()).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/posts/search?text=mongodb",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "posts",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "text",
+              "value": "mongodb",
+              "description": "Keyword to match against title or content (case-insensitive)"
+            }
+          ]
+        },
+        "description": "Searches posts whose `title` or `content` matches the `text` query parameter, case-insensitively."
+      },
+      "response": []
+    },
+    {
+      "name": "6. Delete Embedded Comment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const jsonData = pm.response.json();",
+              "const deletedId = pm.collectionVariables.get('commentId');",
+              "pm.test('Deleted comment is removed from post.comments', function () {",
+              "    const stillExists = jsonData.post.comments.some(c => c._id === deletedId);",
+              "    pm.expect(stillExists).to.be.false;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/posts/{{postId}}/comments/{{commentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "posts",
+            "{{postId}}",
+            "comments",
+            "{{commentId}}"
+          ]
+        },
+        "description": "Removes the embedded comment identified by `{{commentId}}` from the post identified by `{{postId}}`."
+      },
+      "response": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Environment variables (contains MongoDB Atlas credentials)
+.env
+.env.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
